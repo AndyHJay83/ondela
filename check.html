@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Check</title><pre id="o"></pre><script src="link.js"></script><script>
+const say=t=>o.textContent+=t+'\n';
+(async()=>{const T='https://ntfy.sh/h100-q7x2mf94-check9';
+const es=new EventSource(T+'/sse?since='+Math.floor(Date.now()/1000));es.onopen=()=>say('listen open');es.onerror=()=>say('listen error '+es.readyState);es.onmessage=e=>say('got '+e.data);
+await new Promise(r=>setTimeout(r,2500));
+for(const k of [true,false]){try{const r=await fetch(T,{method:'POST',body:'{"t":"x"}',keepalive:k});say('send keepalive='+k+' '+r.status+' '+(await r.text()).slice(0,300))}catch(e){say('send keepalive='+k+' failed '+e)}}
+window.cb=async d=>{const x=d.results[0];say('itunes '+d.resultCount+' '+x?.trackName+' | '+x?.previewUrl);try{const r=await fetch(x.previewUrl);const b=await r.arrayBuffer();say('preview '+r.status+' '+b.byteLength);const a=await new OfflineAudioContext(2,1,44100).decodeAudioData(b);say('decoded '+a.duration)}catch(e){say('preview '+e)}};
+const s=document.createElement('script');s.onerror=()=>say('itunes script blocked');s.src='https://itunes.apple.com/search?term=bohemian+rhapsody+queen&country=GB&media=music&entity=song&limit=3&callback=cb';document.head.append(s);
+})()</script>
