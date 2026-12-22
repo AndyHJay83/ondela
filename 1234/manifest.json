@@ -1,0 +1,16 @@
+{
+ "name": "Ondela",
+ "short_name": "Ondela",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#dff0ee",
+ "theme_color": "#dff0ee",
+ "icons": [
+  {
+   "src": "../app/icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

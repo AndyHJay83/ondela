@@ -16,7 +16,7 @@ const RATE = 44100, size0 = { tide: 920348, petal: 1176000, moss: 1008000, dusk:
 const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 const decode = data => new Promise((ok, no) => { const p = new Off(2, 1, RATE).decodeAudioData(data, ok, no); p?.catch?.(() => {}); });
 async function fetchSound(s) {
-  const r = await fetch(`sounds/${s.id}.mp3`); if (!r.ok) throw new Error(s.id);
+  const r = await fetch(`../app/sounds/${s.id}.mp3`); if (!r.ok) throw new Error(s.id);
   const b = await decode(await r.arrayBuffer()), n = size0[s.id];
   const cut = b.length - n > 1100 ? 1105 : 0;       // some browsers keep the silence MP3 adds at the front
   const part = c => b.getChannelData(c).slice(cut, cut + n);
@@ -105,7 +105,7 @@ function advance() {                                 // the slider is moving: fi
 /* ---------- notes ---------- */
 const mark = () => $('mark').classList.toggle('on', !!queued);
 const say = t => $('msg').textContent = t;
-function openNotes() { $('notes').hidden = false; say(queued?.label || ''); $('q').focus(); }
+function openNotes() { $('notes').hidden = false; say(queued?.label || (Link.up() ? 'Connected' : 'Not connected')); $('q').focus(); }
 function closeNotes() { $('q').blur(); $('notes').hidden = true; $('q').value = ''; $('hits').textContent = ''; say(''); scrollTo(0, 0); }
 let swipe = null, hold = 0;
 addEventListener('touchstart', e => { if (e.touches.length === 3) swipe = [...e.touches].reduce((a, t) => a + t.clientY, 0) / 3; }, { passive: true });

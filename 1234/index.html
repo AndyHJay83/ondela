@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../app/icon.png">
+<meta name="robots" content="noindex">
+<title>Ondela</title>
+<meta name="claude:search" content="Ondela is a mobile meditation sound page. Pick one of four ambient sounds, press the large round button and a slow drone plays while soft pastel ripples move around it. A dock at the bottom holds sound, speed and timer controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ondela">
+<meta name="theme-color" content="#dff0ee">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#dff0ee;--ring:#a9d5d3;--mid:#c6b9e4;--ink:#2d5054;--stone:#fbfdfc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 "Zen Maru Gothic","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif;transition:background 2.4s ease,color 2.4s ease;user-select:none;-webkit-user-select:none;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#water{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 0}
+</style>
+</head>
+<body>
+<canvas id="water" aria-hidden="true"></canvas>
+<main>
+<style>
+header{display:flex;justify-content:center;padding:22px 20px 6px}
+#mark{font-size:25px;font-weight:500;line-height:44px;display:flex;align-items:center;gap:9px;-webkit-touch-callout:none}
+#mark i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);}
+#mark.on i{background:var(--ink);animation:settle 12s linear}
+@keyframes settle{from{background:color-mix(in srgb,var(--ink) 35%,transparent)}to{background:var(--ink)}}
+</style>
+<header><div id="mark"><i></i>Ondela</div></header>
+<style>
+#stage{display:grid;place-items:center;position:relative}
+#go{width:min(46vw,24vh,220px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff 0,var(--stone) 42%,color-mix(in srgb,var(--ring) 34%,#fff) 100%);box-shadow:0 18px 44px color-mix(in srgb,var(--ink) 20%,transparent),inset 0 -8px 20px color-mix(in srgb,var(--ring) 40%,transparent);display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,.8,.3,1);font-size:22px;font-weight:500}
+#go:active{transform:scale(.95)}
+#now{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;min-height:23px}
+</style>
+<section id="stage"><button id="go">Begin</button><div id="now" aria-live="off"></div></section>
+<style>
+#dock{background:color-mix(in srgb,var(--stone) 78%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:30px 30px 0 0;padding:16px 0 calc(8px + env(safe-area-inset-bottom))}
+.pane{height:104px;padding:0 18px;display:grid;align-items:center}
+#sounds,#times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:auto}
+#sounds button{display:grid;justify-items:center;gap:7px;font-size:15px;padding:4px 0}
+#sounds b{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,var(--a) 48%,var(--b));box-shadow:0 0 0 3px transparent;transition:box-shadow .4s}
+#sounds [aria-pressed=true] b{box-shadow:0 0 0 3px var(--stone),0 0 0 5px var(--ink)}
+#times button{height:56px;border-radius:28px;background:color-mix(in srgb,var(--ring) 30%,transparent);transition:background .4s,color .4s}
+#times [aria-pressed=true]{background:var(--ink);color:#fff}
+#speed{padding:0 26px;align-content:center;gap:4px}
+#speed div{display:flex;justify-content:space-between;font-size:15px}
+#rate{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:none;touch-action:none;cursor:pointer}
+#rate::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--ink) var(--p,0%),color-mix(in srgb,var(--ring) 55%,#fff) var(--p,0%))}
+#rate::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--ink) var(--p,0%),color-mix(in srgb,var(--ring) 55%,#fff) var(--p,0%))}
+#rate::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-15px;border-radius:50%;background:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 32%,transparent)}
+#rate::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 32%,transparent)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);max-width:520px;margin:6px auto 0;padding:0 18px}
+nav button{height:48px;opacity:.72;position:relative}
+nav [aria-selected=true]{opacity:1;font-weight:500}
+nav [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:5px;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:var(--ink)}
+</style>
+<section id="dock">
+<div class="pane" data-pane="sound"><div id="sounds"></div></div>
+<div class="pane" data-pane="speed" id="speed" hidden><div><span>Slowest</span><span id="read"></span><span>Normal</span></div><input id="rate" type="range" min="0" max="1000" value="0" aria-label="Speed"></div>
+<div class="pane" data-pane="timer" hidden><div id="times"></div></div>
+<nav role="tablist"><button role="tab" data-tab="sound" aria-selected="true">Sound</button><button role="tab" data-tab="speed" aria-selected="false">Speed</button><button role="tab" data-tab="timer" aria-selected="false">Timer</button></nav>
+</section>
+</main>
+<style>
+#notes{position:fixed;inset:0;z-index:5;background:var(--stone);padding:calc(14px + env(safe-area-inset-top)) 20px 20px;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px}
+#notes .row{display:flex;justify-content:space-between;align-items:center}
+#notes .row button{min-height:44px;padding:0 4px}
+#notes h2{font-size:20px;font-weight:500;margin:0}
+#q{width:100%;height:54px;border:0;border-radius:16px;padding:0 18px;background:color-mix(in srgb,var(--ring) 26%,#fff);font-size:17px;user-select:text;-webkit-user-select:text}
+#notes #kind button{padding:0 18px;border-radius:22px;opacity:.72}
+#notes #kind [aria-pressed=true]{background:color-mix(in srgb,var(--ring) 45%,#fff);opacity:1}
+#hits button{display:block;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid color-mix(in srgb,var(--ring) 45%,transparent)}
+#hits span{display:block;font-size:14px;opacity:.8}
+#msg{font-size:15px;min-height:21px}
+#pick{text-decoration:underline;text-underline-offset:4px;cursor:pointer;line-height:44px;position:relative}
+#pick input{position:absolute;inset:0;opacity:0;width:100%}
+</style>
+<section id="notes" hidden>
+<div class="row"><h2>Notes</h2><button id="done">Done</button></div>
+<input id="q" type="text" placeholder="Write a note" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+<div class="row"><div id="kind"><button data-k="song" aria-pressed="true">Song</button><button data-k="film" aria-pressed="false">Film</button></div><button id="clear">Clear</button></div>
+<div id="msg" role="status"></div><div id="hits"></div>
+<label id="pick">Use a file from this phone<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav"></label>
+</section>
+<script src="../app/engine.js"></script>
+<script src="../app/link.js"></script>
+<script src="../app/app.js"></script>
+</body>
+</html>
