@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Hundred</title>
+<meta name="description" content="One hundred famous songs, ranked by how often they have been streamed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16233f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;800&display=swap">
+<style>
+/* Colour marks the decade a song came from. */
+:root{--night:#16233f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y mandatory;background:var(--night);-webkit-text-size-adjust:100%}
+body{margin:0;font:400 17px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:#fff}
+header{height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 15svh}
+h1{font-size:clamp(60px,19vw,120px);line-height:.92;letter-spacing:-.035em;font-weight:800;margin:0 0 20px}
+header p{font-size:20px;margin:0 0 8px;max-width:27ch}
+.key{display:flex;gap:4px;margin-top:26px}
+.key span{flex:1;background:var(--c);color:var(--k);font-size:14px;font-weight:500;text-align:center;padding:9px 0}
+ol{list-style:none;margin:0;padding:0}
+li{border-bottom:3px solid var(--night);height:74svh;scroll-snap-align:center;scroll-snap-stop:normal;background:var(--c);color:var(--k);padding:22px 24px 24px;display:flex;flex-direction:column;overflow:hidden}
+.n{font-size:clamp(76px,25vw,150px);line-height:.85;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+h2{font-size:clamp(32px,9.6vw,60px);line-height:1;letter-spacing:-.025em;font-weight:800;margin:auto 0 8px;text-wrap:balance;overflow-wrap:break-word}
+h2.long{font-size:clamp(27px,7.8vw,48px)}
+.a{font-size:20px;font-weight:500;margin:0 0 14px}
+.d{margin:0 0 16px;max-width:36ch}
+.s{display:flex;justify-content:space-between;gap:12px;font-weight:500;border-top:2px solid;padding-top:11px;margin:0}
+.d60{--c:#f3b53f;--k:#2b1d00}.d70{--c:#e8743b;--k:#2a0f00}.d80{--c:#e8568f;--k:#2b0013}.d90{--c:#3f9f8f;--k:#001a15}.d00{--c:#7fb8e6;--k:#06213a}.d10{--c:#b7a2ee;--k:#1c0c46}.d20{--c:#efe9dc;--k:#1b1b22}
+footer{height:60svh;scroll-snap-align:end;padding:40px 24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}
+footer a{color:inherit}
+@media(min-width:700px){header,li,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
+@media(max-height:600px){li{height:86svh}.n{font-size:64px}h2{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+<h1>The Hundred</h1>
+<p>One hundred famous songs, ranked by how often they have been streamed.</p>
+<p>Scroll until you reach one you love, then stay with it for a moment.</p>
+<div class="key"><span class="d60">60s</span><span class="d70">70s</span><span class="d80">80s</span><span class="d90">90s</span><span class="d00">00s</span><span class="d10">10s</span><span class="d20">20s</span></div>
+</header>
+<ol id="list"></ol>
+<footer><p>A selection of well-known songs, ordered by total Spotify streams in December 2026. Figures from <a href="https://kworb.net/spotify/songs.html">kworb.net</a>.</p></footer>
+<script src="songs.js"></script>
+<script src="../link.js"></script>
+<script>
+{
+const list = document.getElementById('list');
+list.replaceChildren(...songs.map((s, i) => {
+  const li = document.createElement('li'); li.className = 'd' + String(Math.floor(s.y % 100 / 10) * 10).padStart(2, '0');
+  const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; li.append(e); return e; };
+  add('div', 'n', i + 1); add('h2', s.t.length > 20 ? 'long' : '', s.t); add('p', 'a', s.a); add('p', 'd', s.d);
+  const p = add('p', 's', ''), l = document.createElement('span'), r = document.createElement('span');
+  l.textContent = (s.s / 1e9).toFixed(2) + ' billion streams'; r.textContent = s.y; p.append(l, r); return li;
+}));
+/* Remember which song is being read. */
+const STAY = 5000, items = [...list.children]; let at = -1, since = 0, sent = -1, y = -1;
+function centred() {
+  const m = innerHeight / 2;
+  return items.findIndex(e => { const b = e.getBoundingClientRect(); return b.top <= m && b.bottom > m; });
+}
+function note() { if (at < 0 || at === sent) return; sent = at; Link.send({ t: songs[at].t, a: songs[at].a }); }
+setInterval(() => {
+  if (document.hidden) return;
+  const n = centred(), still = Math.abs(scrollY - y) < 2; y = scrollY;
+  if (n !== at || !still) { at = n; since = Date.now(); return; }
+  if (Date.now() - since >= STAY) note();
+}, 200);
+// phone locked or put away: count it if they had clearly settled
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (at >= 0 && Date.now() - since > 1500) note(); } else since = Date.now(); });
+}
+</script>
+</body>
+</html>

@@ -105,7 +105,7 @@ function advance() {                                 // the slider is moving: fi
 /* ---------- notes ---------- */
 const mark = () => $('mark').classList.toggle('on', !!queued);
 const say = t => $('msg').textContent = t;
-function openNotes() { $('notes').hidden = false; $('q').focus(); }
+function openNotes() { $('notes').hidden = false; say(queued?.label || ''); $('q').focus(); }
 function closeNotes() { $('q').blur(); $('notes').hidden = true; $('q').value = ''; $('hits').textContent = ''; say(''); scrollTo(0, 0); }
 let swipe = null, hold = 0;
 addEventListener('touchstart', e => { if (e.touches.length === 3) swipe = [...e.touches].reduce((a, t) => a + t.clientY, 0) / 3; }, { passive: true });
@@ -152,20 +152,37 @@ async function find() {
     $('hits').replaceChildren(...list.map(h => {
       const b = document.createElement('button'), s = document.createElement('span');
       b.append(h.title, s); s.textContent = h.artist + (h.album && kind === 'film' ? ', ' + h.album : '');
-      b.onclick = () => load(() => fetch(h.preview).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }), 1.5);
+      b.onclick = () => take(h);
       return b;
     }));
     say(list.length ? '' : 'Nothing found. Try fewer words.');
   } catch (e) { if (me === seq) { $('hits').textContent = ''; say('Search is unavailable here. Check the connection, or use a file.'); } }
 }
+const take = h => load(() => fetch(h.preview).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }), 1.5, h.title + ', ' + h.artist);
+/* A song sent from the list page. The newest wins, until the slider has been moved. */
+const plain = x => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+let latest = 0;
+Link.listen(async m => {
+  if (moved || typeof m.t !== 'string' || typeof m.a !== 'string') return;
+  const me = ++latest, t = plain(m.t), a = plain(m.a);
+  for (let go = 0; go < 4 && me === latest; go++) {
+    try {
+      const hits = await search(m.t + ' ' + m.a, false); if (me !== latest || moved) return;
+      const score = h => { const x = plain(h.title), y = plain(h.artist); return (y.includes(a) || a.includes(y) ? 4 : 0) + (x === t ? 3 : x.startsWith(t) ? 2 : 0) - (/live|remix|acoustic|sped|slowed|demo/i.test(h.title + h.album) ? 2 : 0); };
+      const best = hits.sort((p, q) => score(q) - score(p))[0];
+      if (best && score(best) >= 4 && await take(best)) return;
+    } catch (e) {}
+    await new Promise(ok => setTimeout(ok, 1500));
+  }
+});
 $('file').onchange = e => { const f = e.target.files[0]; if (f) load(() => f.arrayBuffer(), 0); e.target.value = ''; };
-async function load(get, from) {
+async function load(get, from, label = '') {
   const me = ++job; say('Loading');
   try {
     const b = await decode(await get());
     if (me !== job) return;
     const L = b.getChannelData(0), t = makeTrack(L, b.numberOfChannels > 1 ? b.getChannelData(1) : L, from * RATE);
-    queued = t; inUse = moved = false; mark(); closeNotes(); blend();
+    t.label = label; queued = t; inUse = moved = false; mark(); closeNotes(); blend(); return true;
   } catch (e) { if (me === job) say('That one would not load. Pick another.'); }
 }
 
