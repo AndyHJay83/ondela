@@ -8,7 +8,8 @@ const sounds = [
 const times = [['Open', 0], ['5 min', 5], ['10 min', 10], ['20 min', 20]];
 const eng = new Engine(), made = {};
 let sound = sounds[0], playing = false, began = 0, limit = 0, elapsed = 0;
-let queued = null, inUse = false;          // a queued track, and whether it is in use
+const BLEND = 12, FINISH = .6;                // seconds: unhurried blend, and to finish once the slider moves
+let queued = null, inUse = false, moved = false;          // a queued track, and whether it is in use
 
 /* ---------- playing ---------- */
 const RATE = 44100, size0 = { tide: 920348, petal: 1176000, moss: 1008000, dusk: 846720 };
@@ -39,14 +40,14 @@ async function begin() {
     const t = inUse && queued ? queued : await drone(sound);
     if (!playing) return;
     eng.play(inUse && queued ? queued : t, 1.6);
-    eng.start(); wake();
+    eng.start(); wake(); blend();
   } catch (e) { playing = false; elapsed = 0; $('go').textContent = 'Begin'; $('now').textContent = 'Sound did not load. Tap Begin to try again.'; }
 }
 addEventListener('pointerdown', () => { if (playing && eng.ctx?.state !== 'running') { eng.ctx.resume(); hush.play().catch(() => {}); } }, true);
 async function toDrone(sec) {
   if (!playing) return;
   const s = sound, t = await drone(s).catch(() => null); if (!t) return;
-  if (playing && s === sound && !inUse) eng.play(t, sec);
+  if (playing && s === sound && !inUse) { eng.play(t, sec); if (queued) setTimeout(blend, sec * 1000); }
 }
 function pause(sec) {
   if (eng.running) eng.stop(sec);
@@ -70,7 +71,8 @@ function paint() {
 $('sounds').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   sound = sounds.find(s => s.id === b.dataset.s); paint();
-  if (inUse) { queued = null; inUse = false; mark(); }     // a new sound starts clean
+  if (moved) { queued = null; moved = false; mark(); }     // a new sound starts clean
+  inUse = false;
   toDrone(2.4);
 };
 $('times').onclick = e => { const b = e.target.closest('button'); if (b) { limit = +b.dataset.m; elapsed = 0; began = Date.now(); paint(); } };
@@ -88,10 +90,16 @@ $('rate').oninput = () => {
   eng.target = $('rate').value / 1000; readout();
   if (eng.target > .004) advance();
 };
-function advance() {                                 // move on to the queued track
-  if (!queued || inUse) return;
-  inUse = true; queued.pos = queued.from;
-  if (playing) eng.play(queued, 1.6);
+function blend() {                                   // slip into the queued track while everything is still slow
+  if (!queued || inUse || !playing || !eng.running) return;
+  inUse = true; eng.play(queued, BLEND);
+  if (eng.target > .004) advance();
+}
+function advance() {                                 // the slider is moving: finish any blend quickly
+  if (!queued) return;
+  moved = true;
+  if (!inUse) { inUse = true; if (playing) eng.play(queued, FINISH); }
+  eng.hurry(FINISH);
 }
 
 /* ---------- notes ---------- */
@@ -110,7 +118,7 @@ $('mark').onpointerdown = () => hold = setTimeout(openNotes, 900);
 for (const x of ['pointerup', 'pointerleave', 'pointercancel']) $('mark').addEventListener(x, () => clearTimeout(hold));
 $('mark').oncontextmenu = e => e.preventDefault();
 $('done').onclick = closeNotes;
-$('clear').onclick = () => { job++; const was = inUse; queued = null; inUse = false; mark(); if (was) toDrone(2); say('Cleared'); };
+$('clear').onclick = () => { job++; const was = inUse; queued = null; inUse = moved = false; mark(); if (was) toDrone(2); say('Cleared'); };
 
 let kind = 'song', wait = 0, seq = 0, job = 0;
 $('kind').onclick = e => { if (!e.target.dataset.k) return; kind = e.target.dataset.k; for (const b of $('kind').children) b.setAttribute('aria-pressed', b === e.target); find(); };
@@ -156,10 +164,8 @@ async function load(get, from) {
   try {
     const b = await decode(await get());
     if (me !== job) return;
-    const L = b.getChannelData(0), t = makeTrack(L, b.numberOfChannels > 1 ? b.getChannelData(1) : L);
-    t.from = Math.min(from * b.sampleRate, t.len / 2); t.pos = t.from;
-    queued = t; inUse = false; mark(); closeNotes();
-    if (eng.target > .004) advance();
+    const L = b.getChannelData(0), t = makeTrack(L, b.numberOfChannels > 1 ? b.getChannelData(1) : L, from * RATE);
+    queued = t; inUse = moved = false; mark(); closeNotes(); blend();
   } catch (e) { if (me === job) say('That one would not load. Pick another.'); }
 }
 

@@ -23,20 +23,28 @@ function fft(re, im) {
   }
 }
 
+/* At low speeds every recording is eased towards one shared tone, so all drones have the same colour. */
+const BANDS = 9, LOW = 44, WANT = [.25, .7, 1, .85, .45, .14, .03, .006, .001];
+const slot = new Uint8Array(HALF), part = new Float32Array(HALF);
+for (let k = 1; k < HALF; k++) { const o = clamp(Math.log2(k * 44100 / N / LOW), 0, BANDS - 1.001); slot[k] = o; part[k] = o - (o | 0); }
+
 /* A track is {L,R,len,pos,gain}. Reading wraps round, so everything loops. */
 function makeTrack(L, R, start = 0) {
   let e = 0, n = 0, peak = 0;
   for (let i = 0; i < L.length; i += 7) { e += L[i] * L[i] + R[i] * R[i]; n += 2; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
   const rms = Math.sqrt(e / n) || 1;
+  // begin where the music is properly under way, never in a silent or faded opening
+  const W = 22050, at = i => { let q = 0, c = 0; for (let j = i; j < i + W && j < L.length; j += 9) { q += L[j] * L[j] + R[j] * R[j]; c += 2; } return Math.sqrt(q / (c || 1)); };
+  for (let i = start | 0; i + 3 * W < L.length; i += W / 2) if (Math.min(at(i), at(i + W)) > rms * .6) { start = i + W / 2; break; }
   return { L, R, len: L.length, pos: start, gain: Math.min(0.17 / rms, 1.1 / (peak || 1)) };
 }
 
 class Engine {
   constructor() {
-    this.v = 0; this.target = 0; this.cur = null; this.old = null; this.fade = 1; this.fadeSec = 1.6;
+    this.v = 0; this.target = 0; this.layers = []; this.fadeSec = 1.6;
     this.onmove = null; this.running = false; this.tick = 0;
     this.olaL = new Float32Array(N); this.olaR = new Float32Array(N);
-    this.re = new Float32Array(N); this.im = new Float32Array(N);
+    this.mL = new Float32Array(HALF); this.mR = new Float32Array(HALF); this.re = new Float32Array(N); this.im = new Float32Array(N);
   }
   open() {
     if (this.ctx) return this.ctx;
@@ -49,11 +57,15 @@ class Engine {
     lim.connect(this.bus); this.bus.connect(this.scope); this.scope.connect(c.destination);
     this.input = lim; return c;
   }
-  play(track, sec = 1.6) {               // crossfade to another track
-    if (!this.running || !this.cur) { this.cur = track; this.old = null; this.fade = 1; return; }
-    if (track === this.cur) return;
-    this.old = this.cur; this.cur = track; this.fade = 0; this.fadeSec = sec;
+  /* Layers share the loudness between them: the newest one grows, the rest make room.
+     A blend can be interrupted, hurried or reversed at any point without a jump. */
+  play(track, sec = 1.6) {
+    this.fadeSec = sec;
+    const l = this.layers.find(l => l.t === track) || { t: track, p: 0 };
+    this.layers = [...this.layers.filter(x => x !== l), l];
+    if (!this.running) { this.layers = [l]; l.p = 1; }
   }
+  hurry(sec) { this.fadeSec = Math.min(this.fadeSec, sec); }
   start() {
     const c = this.open(); c.resume();
     clearTimeout(this.halt);
@@ -67,7 +79,7 @@ class Engine {
   stop(sec = 1.8) {
     this.ramp(0, sec);
     clearTimeout(this.halt);
-    this.halt = setTimeout(() => { this.running = false; clearInterval(this.loop); this.old = null; this.fade = 1; }, sec * 1000 + 100);
+    this.halt = setTimeout(() => { this.running = false; clearInterval(this.loop); this.layers = this.layers.slice(-1); if (this.layers[0]) this.layers[0].p = 1; }, sec * 1000 + 100);
   }
   ramp(to, sec) {
     const g = this.bus.gain, t = this.ctx.currentTime, from = g.value;
@@ -89,13 +101,14 @@ class Engine {
     const want = this.target - v0, max = dt / 4;
     const v1 = this.v = clamp(v0 + clamp(want * .35, -max, max));
     if (Math.abs(this.target - this.v) < .0005) this.v = this.target;
-    const f0 = this.fade, f1 = this.fade = Math.min(1, f0 + dt / this.fadeSec);
+    const top = this.layers[this.layers.length - 1], p1 = Math.min(1, top.p + dt / this.fadeSec);
+    const room = top.p < 1 ? (1 - p1) / (1 - top.p) : 0;
+    for (const l of this.layers) { l.a0 = Math.sqrt(l.p); l.p = l === top ? p1 : l.p * room; l.a1 = Math.sqrt(l.p); }
     const s0 = speedAt(v0), s1 = speedAt(v1);
     const m0 = clamp((v0 - .5) / .12), m1 = clamp((v1 - .5) / .12);   // drone to tape
     if (this.tick++ % (HOP / H) === 0 && (m0 < 1 || m1 < 1)) {
       const pitch = Math.max(FLOOR, s1);
-      this.grain(this.cur, pitch, Math.sin(f1 * Math.PI / 2));
-      if (this.old && f1 < 1) this.grain(this.old, pitch, Math.cos(f1 * Math.PI / 2));
+      for (const l of this.layers) if (l.a1 > 0) this.grain(l.t, pitch, l.a1, clamp(1 - v1 / .46));
     }
     const dL = this.olaL, dR = this.olaR;
     for (let i = 0; i < H; i++) {
@@ -103,24 +116,22 @@ class Engine {
       outL[i] = dL[i] * g; outR[i] = dR[i] * g;
     }
     dL.copyWithin(0, H); dL.fill(0, N - H); dR.copyWithin(0, H); dR.fill(0, N - H);
-    this.tape(this.cur, outL, outR, s0, s1, m0, m1, f0, f1, false);
-    if (this.old) this.tape(this.old, outL, outR, s0, s1, m0, m1, f0, f1, true);
-    if (f1 >= 1) this.old = null;
+    for (const l of this.layers) this.tape(l.t, outL, outR, s0, s1, m0, m1, l.a0, l.a1);
+    if (p1 >= 1) this.layers = [top];
   }
-  tape(t, outL, outR, s0, s1, m0, m1, f0, f1, leaving) {
+  tape(t, outL, outR, s0, s1, m0, m1, a0, a1) {
     const { L, R, len } = t; let p = t.pos;
     const silent = m0 === 0 && m1 === 0;
     if (silent) { t.pos = (p + (s0 + s1) / 2 * H) % len; return; }
     for (let i = 0; i < H; i++) {
       const x = i / H, a = p | 0, fr = p - a, b = a + 1 < len ? a + 1 : 0;
-      const f = (f0 + (f1 - f0) * x) * Math.PI / 2;
-      const g = t.gain * Math.sin((m0 + (m1 - m0) * x) * Math.PI / 2) * (leaving ? Math.cos(f) : Math.sin(f));
+      const g = t.gain * Math.sin((m0 + (m1 - m0) * x) * Math.PI / 2) * (a0 + (a1 - a0) * x);
       outL[i] += (L[a] + (L[b] - L[a]) * fr) * g; outR[i] += (R[a] + (R[b] - R[a]) * fr) * g;
       p += s0 + (s1 - s0) * x; if (p >= len) p -= len;
     }
     t.pos = p;
   }
-  grain(t, pitch, g) {                   // one window of the drone: keep the spectrum, scatter the phase
+  grain(t, pitch, g, tone) {                   // one window of the drone: keep the spectrum, scatter the phase
     const { L, R, len } = t, re = this.re, im = this.im;
     let p = t.pos - HALF * pitch; p = ((p % len) + len) % len;
     for (let i = 0; i < N; i++) {
@@ -129,10 +140,19 @@ class Engine {
       p += pitch; if (p >= len) p -= len;
     }
     fft(re, im);
-    let e = 0; re[0] = im[0] = re[HALF] = im[HALF] = 0;
+    const { mL, mR } = this, band = new Float32Array(BANDS), fit = new Float32Array(BANDS + 1);
+    re[0] = im[0] = re[HALF] = im[HALF] = 0;
+    let before = 0, e = 0;
     for (let k = 1; k < HALF; k++) {
       const j = N - k, a = re[k], b = im[k], c = re[j], d = im[j];
-      const ml = Math.hypot(a + c, b - d) / 2, mr = Math.hypot(b + d, c - a) / 2;
+      const l = mL[k] = Math.hypot(a + c, b - d) / 2, r = mR[k] = Math.hypot(b + d, c - a) / 2, q = l * l + r * r;
+      band[slot[k]] += q; before += q;
+    }
+    for (let b = 0; b < BANDS; b++) fit[b] = Math.pow(clamp(Math.sqrt(WANT[b] / 3.4 * before / (band[b] || 1e-12)), .04, 5), tone * .85);
+    fit[BANDS] = fit[BANDS - 1];
+    for (let k = 1; k < HALF; k++) {
+      const j = N - k, s = slot[k], lo = part[k] < .5 ? Math.max(0, s - 1) : s, x = part[k] < .5 ? part[k] + .5 : part[k] - .5;
+      const w = fit[lo] + (fit[lo + 1] - fit[lo]) * x, ml = mL[k] * w, mr = mR[k] * w;
       const q = Math.random() * TAU, r = q + (Math.random() - .5) * 2.4;   // related phases: wide but not hollow in mono
       const lr = ml * Math.cos(q), li = ml * Math.sin(q), rr = mr * Math.cos(r), ri = mr * Math.sin(r);
       e += ml * ml + mr * mr;
@@ -142,7 +162,7 @@ class Engine {
     fft(im, re);
     const rms = Math.sqrt(e) || 1e-9;    // time-domain rms per channel of the scattered window
     const natural = rms / N * t.gain;
-    const lift = Math.min(12, Math.pow(.09 / Math.max(natural, 1e-6), .75));  // even out quiet moments
+    const lift = Math.min(30, Math.pow(.09 / Math.max(natural, 1e-6), .75 + .2 * tone));  // even out quiet moments
     const k = g * lift * t.gain / N * 1.15;
     const dL = this.olaL, dR = this.olaR;
     for (let i = 0; i < N; i++) { const w = hann[i] * k; dL[i] += re[i] * w; dR[i] += im[i] * w; }

@@ -30,8 +30,9 @@ main{position:relative;height:100dvh;display:grid;grid-template-rows:auto minmax
 <style>
 header{display:flex;justify-content:center;padding:22px 20px 6px}
 #mark{font-size:25px;font-weight:500;line-height:44px;display:flex;align-items:center;gap:9px;-webkit-touch-callout:none}
-#mark i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);transition:background .6s}
-#mark.on i{background:var(--ink)}
+#mark i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);}
+#mark.on i{background:var(--ink);animation:settle 12s linear}
+@keyframes settle{from{background:color-mix(in srgb,var(--ink) 35%,transparent)}to{background:var(--ink)}}
 </style>
 <header><div id="mark"><i></i>Ondela</div></header>
 <style>
