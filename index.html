@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Hundred</title>
-<meta name="description" content="One hundred famous songs, ranked by how often they have been streamed.">
+<title>Most Played Songs</title>
+<meta name="description" content="One hundred of the most played songs in the world, ranked by streams.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Most Played">
+<meta property="og:title" content="Most Played Songs">
+<meta property="og:description" content="One hundred of the most played songs in the world, ranked by streams.">
+<meta property="og:image" content="https://mostplayedsongs.com/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16233f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;800&display=swap">
 <style>
@@ -13,8 +21,11 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-snap-type:y mandatory;background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;font:400 17px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:#fff}
-header{height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 15svh}
-h1{font-size:clamp(60px,19vw,120px);line-height:.92;letter-spacing:-.035em;font-weight:800;margin:0 0 20px}
+header{height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 13svh;overflow:hidden}
+/* The name is a little chart: three bars running in from the left edge. */
+h1{margin:0 0 30px -50vw;font-size:clamp(58px,19.5vw,118px);line-height:1;letter-spacing:-.045em;font-weight:800;display:grid;gap:5px}
+h1 span{padding:.03em .16em .13em 50vw;background:var(--c);color:var(--k)}
+h1 span:nth-child(1){width:100%}h1 span:nth-child(2){width:89%}h1 span:nth-child(3){width:82%}
 header p{font-size:20px;margin:0 0 8px;max-width:27ch}
 .key{display:flex;gap:4px;margin-top:26px}
 .key span{flex:1;background:var(--c);color:var(--k);font-size:14px;font-weight:500;text-align:center;padding:9px 0}
@@ -30,18 +41,18 @@ h2.long{font-size:clamp(27px,7.8vw,48px)}
 footer{height:60svh;scroll-snap-align:end;padding:40px 24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}
 footer a{color:inherit}
 @media(min-width:700px){header,li,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
-@media(max-height:600px){li{height:86svh}.n{font-size:64px}h2{font-size:30px}}
+@media(max-height:600px){header{padding-bottom:7svh}h1{font-size:min(19.5vw,72px);margin-bottom:18px}header p{font-size:17px}.key{margin-top:14px}li{height:86svh}.n{font-size:64px}h2{font-size:30px}}
 </style>
 </head>
 <body>
 <header>
-<h1>The Hundred</h1>
-<p>One hundred famous songs, ranked by how often they have been streamed.</p>
+<h1 aria-label="Most Played Songs"><span class="d80">Most</span><span class="d60">Played</span><span class="d00">Songs</span></h1>
+<p>One hundred of the most played songs in the world, ranked by streams.</p>
 <p>Scroll until you reach one you love, then stay with it for a moment.</p>
 <div class="key"><span class="d60">60s</span><span class="d70">70s</span><span class="d80">80s</span><span class="d90">90s</span><span class="d00">00s</span><span class="d10">10s</span><span class="d20">20s</span></div>
 </header>
 <ol id="list"></ol>
-<footer><p>A selection of well-known songs, ordered by total Spotify streams in December 2026. Figures from <a href="https://kworb.net/spotify/songs.html">kworb.net</a>.</p></footer>
+<footer><p>Most Played Songs is a selection, ordered by total Spotify streams in December 2026. Figures from <a href="https://kworb.net/spotify/songs.html">kworb.net</a>.</p></footer>
 <script src="songs.js"></script>
 <script src="app/link.js"></script>
 <script>
