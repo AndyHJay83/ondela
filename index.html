@@ -21,13 +21,17 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;font:400 17px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:#fff}
-header{padding:calc(24px + env(safe-area-inset-top)) 24px 22px;overflow:hidden}
-/* The name is a little chart: three bars running in from the left edge. */
-h1{margin:0 0 30px -50vw;font-size:clamp(58px,19.5vw,118px);line-height:1;letter-spacing:-.045em;font-weight:800;display:grid;gap:5px}
-h1 span{padding:.03em .16em .13em 50vw;background:var(--c);color:var(--k)}
+/* The name is a little chart: three bars from the left edge. As the page scrolls they fold into one row that stays. */
+:root{--head:52px}
+#title{position:sticky;top:0;z-index:4;background:var(--night);padding:24px 24px 26px;overflow:clip}
+h1{margin:0 0 0 -50vw;font-size:clamp(58px,19.5vw,118px);line-height:1;letter-spacing:-.045em;font-weight:800;display:grid;gap:5px}
+h1 span{position:relative;padding:.03em .16em .13em 50vw;color:var(--k)}
 h1 span:nth-child(1){width:100%}h1 span:nth-child(2){width:89%}h1 span:nth-child(3){width:82%}
+h1 i{position:absolute;inset:0;background:var(--c);transform-origin:0 0;will-change:transform}
+h1 b{position:relative;display:inline-block;font-weight:inherit;transform-origin:0 0;will-change:transform}
+header{padding:4px 24px 22px}
 header p{font-size:20px;margin:0 0 8px;max-width:27ch}
-nav{position:sticky;top:0;z-index:3;background:var(--night);padding:8px 24px;display:grid;gap:4px}
+nav{position:sticky;top:calc(var(--head) - 1px);z-index:3;background:var(--night);padding:8px 24px;display:grid;gap:4px}
 nav div{display:flex;justify-content:center;gap:4px}
 nav button{flex:0 1 72px;min-width:0;height:44px;padding:0 4px;border:0;font:500 16px/1 "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;background:var(--c);color:var(--k)}
 nav .mov{flex-basis:92px}
@@ -50,13 +54,13 @@ li.head h2{margin:0}
 .d40{--c:#c9c2a5;--k:#262108}.d50{--c:#79c7b9;--k:#04261f}.mov{--c:#b5283c;--k:#fff}.d60{--c:#f3b53f;--k:#2b1d00}.d70{--c:#e8743b;--k:#2a0f00}.d80{--c:#e8568f;--k:#2b0013}.d90{--c:#3f9f8f;--k:#001a15}.d00{--c:#7fb8e6;--k:#06213a}.d10{--c:#b7a2ee;--k:#1c0c46}.d20{--c:#efe9dc;--k:#1b1b22}
 footer{min-height:50svh;padding:40px 24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}
 footer a{color:inherit}
-@media(min-width:700px){header,li,li.head,nav,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
-@media(max-height:600px){h1{font-size:min(19.5vw,72px);margin-bottom:18px}header p{font-size:17px}li{height:86svh;min-height:400px}.n{font-size:64px}h2{font-size:30px}}
+@media(min-width:700px){#title,header,li,li.head,nav,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
+@media(max-height:600px){h1{font-size:min(19.5vw,72px)}header p{font-size:17px}li{height:86svh;min-height:400px}.n{font-size:64px}h2{font-size:30px}}
 </style>
 </head>
 <body>
+<div id="title"><h1 aria-label="Most Played Songs"><span class="d80"><i></i><b>Most</b></span><span class="d60"><i></i><b>Played</b></span><span class="d00"><i></i><b>Songs</b></span></h1></div>
 <header>
-<h1 aria-label="Most Played Songs"><span class="d80">Most</span><span class="d60">Played</span><span class="d00">Songs</span></h1>
 <p>The most played songs in the world, from the 1940s to now.</p>
 <p>Scroll until you reach one you love, then stay with it for a moment.</p>
 </header>
@@ -94,8 +98,35 @@ for (const row of [chips.slice(0, 6), chips.slice(6)]) { const d = el('div'); d.
 nav.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   show(b.dataset.k);
-  scrollTo(0, list.offsetTop - nav.offsetHeight); at = null; since = Date.now();
+  scrollTo(0, list.offsetTop - nav.offsetHeight - HEAD + 1); at = null; since = Date.now();
 };
+/* Fold the title into the fixed row: Most to the left, Played to the middle, Songs to the right. */
+const HEAD = 52, FOLD = .62, box = $('title'), bars = [...box.querySelectorAll('span')];
+let moves = [], run = 1, wide = 0;
+function measure() {
+  moves.forEach(m => m.cancel()); moves = []; wide = innerWidth;
+  const H = box.offsetHeight, cs = getComputedStyle(box), pad = parseFloat(cs.paddingLeft);
+  run = H - HEAD; box.style.top = -run + 'px';
+  const row = box.clientWidth - pad - parseFloat(cs.paddingRight), gap = 4, w = (row - 2 * gap) / 3, h = 44;
+  const base = box.getBoundingClientRect(), size = parseFloat(getComputedStyle(bars[0]).fontSize), s = Math.min(25, w * .23) / size;
+  bars.forEach((bar, n) => {
+    const [bg, text] = bar.children, A = bg.getBoundingClientRect(), B = text.getBoundingClientRect(), x = pad + n * (w + gap);
+    // two stops: first stacked like steps, then level in one row
+    const stops = [FOLD * run + 8 + n * (h + 4), run + 8];
+    const back = stops.map(y => `translate(${x - (A.left - base.left)}px,${y - (A.top - base.top)}px) scale(${w / A.width},${h / A.height})`);
+    const word = stops.map(y => `translate(${x + (w - B.width * s) / 2 - (B.left - base.left)}px,${y + h / 2 - B.height * s * .47 - (B.top - base.top)}px) scale(${s})`);
+    for (const [e, k] of [[bg, back], [text, word]]) {
+      const m = e.animate([{ transform: 'translate(0px,0px) scale(1)', offset: 0 }, { transform: k[0], offset: FOLD }, { transform: k[1], offset: 1 }], { duration: 1000, fill: 'both' });
+      m.pause(); moves.push(m);
+    }
+  });
+  fold();
+}
+function fold() { const p = Math.min(1, Math.max(0, scrollY / run)) * 1000; for (const m of moves) m.currentTime = p; }
+addEventListener('scroll', fold, { passive: true });
+addEventListener('resize', () => { if (innerWidth !== wide) measure(); });
+measure(); document.fonts?.ready.then(measure);
+
 /* Covers come straight from Apple's catalogue, in two requests. */
 const ids = [...songs, ...movies].map(x => x.i).filter(Boolean);
 for (let n = 0; n < ids.length; n += 110) {
@@ -107,7 +138,7 @@ for (let n = 0; n < ids.length; n += 110) {
 /* Remember which song is being read. */
 const STAY = 5000; let at = null, since = 0, sent = null, y = -1;
 function centred() {
-  const m = (innerHeight + nav.offsetHeight) / 2;       // middle of the part below the buttons
+  const m = (innerHeight + HEAD + nav.offsetHeight) / 2;       // middle of the part below the fixed rows
   return items.find(e => { const b = e.getBoundingClientRect(); return b.top <= m && b.bottom > m; })?.song || null;
 }
 function note() { if (!at || at === sent) return; sent = at; Link.send({ t: at.t, a: at.a, i: at.i, q: at.q }); }
