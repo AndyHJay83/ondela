@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Most Played Songs</title>
-<meta name="description" content="One hundred of the most played songs in the world, ranked by streams.">
+<meta name="description" content="The most played songs in the world, from the 1940s to now.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Most Played">
 <meta property="og:title" content="Most Played Songs">
-<meta property="og:description" content="One hundred of the most played songs in the world, ranked by streams.">
+<meta property="og:description" content="The most played songs in the world, from the 1940s to now.">
 <meta property="og:image" content="https://mostplayedsongs.com/share.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,59 +19,96 @@
 /* Colour marks the decade a song came from. */
 :root{--night:#16233f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-snap-type:y mandatory;background:var(--night);-webkit-text-size-adjust:100%}
+html{background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;font:400 17px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:#fff}
-header{height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 13svh;overflow:hidden}
+header{height:calc(100svh - 60px);display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 6svh;overflow:hidden}
 /* The name is a little chart: three bars running in from the left edge. */
 h1{margin:0 0 30px -50vw;font-size:clamp(58px,19.5vw,118px);line-height:1;letter-spacing:-.045em;font-weight:800;display:grid;gap:5px}
 h1 span{padding:.03em .16em .13em 50vw;background:var(--c);color:var(--k)}
 h1 span:nth-child(1){width:100%}h1 span:nth-child(2){width:89%}h1 span:nth-child(3){width:82%}
 header p{font-size:20px;margin:0 0 8px;max-width:27ch}
-.key{display:flex;gap:4px;margin-top:26px}
-.key span{flex:1;background:var(--c);color:var(--k);font-size:14px;font-weight:500;text-align:center;padding:9px 0}
+nav{position:sticky;top:0;z-index:3;height:60px;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;background:var(--night);padding:0 24px;overscroll-behavior-x:contain}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;min-width:52px;height:44px;padding:0 13px;border:0;font:500 16px/1 inherit;font-family:inherit;cursor:pointer;background:var(--c);color:var(--k);box-shadow:inset 0 0 0 0 var(--k);transition:box-shadow .2s}
+nav button[aria-pressed=true]{box-shadow:inset 0 -5px 0 0 var(--k)}
+nav button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.all{--c:#fff;--k:#16233f}
 ol{list-style:none;margin:0;padding:0}
-li{border-bottom:3px solid var(--night);height:74svh;scroll-snap-align:center;scroll-snap-stop:normal;background:var(--c);color:var(--k);padding:22px 24px 24px;display:flex;flex-direction:column;overflow:hidden}
+li{position:relative;border-bottom:3px solid var(--night);height:74svh;min-height:430px;background:var(--c);color:var(--k);padding:22px 24px 24px;display:flex;flex-direction:column;overflow:hidden}
 .n{font-size:clamp(76px,25vw,150px);line-height:.85;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.three{font-size:clamp(58px,19vw,150px)}
 h2{font-size:clamp(32px,9.6vw,60px);line-height:1;letter-spacing:-.025em;font-weight:800;margin:auto 0 8px;text-wrap:balance;overflow-wrap:break-word}
 h2.long{font-size:clamp(27px,7.8vw,48px)}
+li img{position:absolute;top:0;right:0;width:min(56%,40svh);aspect-ratio:1;object-fit:cover;background:color-mix(in srgb,var(--k) 12%,transparent);opacity:0;transition:opacity .5s}
+li img.in{opacity:1}
+li.head{height:auto;min-height:0;padding:44px 24px 30px;background:var(--night);color:#fff}
+li.head h2{margin:0}
 .a{font-size:20px;font-weight:500;margin:0 0 14px}
 .d{margin:0 0 16px;max-width:36ch}
 .s{display:flex;justify-content:space-between;gap:12px;font-weight:500;border-top:2px solid;padding-top:11px;margin:0}
-.d60{--c:#f3b53f;--k:#2b1d00}.d70{--c:#e8743b;--k:#2a0f00}.d80{--c:#e8568f;--k:#2b0013}.d90{--c:#3f9f8f;--k:#001a15}.d00{--c:#7fb8e6;--k:#06213a}.d10{--c:#b7a2ee;--k:#1c0c46}.d20{--c:#efe9dc;--k:#1b1b22}
-footer{height:60svh;scroll-snap-align:end;padding:40px 24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}
+.d40{--c:#c9c2a5;--k:#262108}.d50{--c:#79c7b9;--k:#04261f}.mov{--c:#b5283c;--k:#fff}.d60{--c:#f3b53f;--k:#2b1d00}.d70{--c:#e8743b;--k:#2a0f00}.d80{--c:#e8568f;--k:#2b0013}.d90{--c:#3f9f8f;--k:#001a15}.d00{--c:#7fb8e6;--k:#06213a}.d10{--c:#b7a2ee;--k:#1c0c46}.d20{--c:#efe9dc;--k:#1b1b22}
+footer{min-height:50svh;padding:40px 24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}
 footer a{color:inherit}
-@media(min-width:700px){header,li,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
-@media(max-height:600px){header{padding-bottom:7svh}h1{font-size:min(19.5vw,72px);margin-bottom:18px}header p{font-size:17px}.key{margin-top:14px}li{height:86svh}.n{font-size:64px}h2{font-size:30px}}
+@media(min-width:700px){header,li,li.head,nav,footer{padding-left:max(24px,calc(50vw - 330px));padding-right:max(24px,calc(50vw - 330px))}}
+@media(max-height:600px){header{padding-bottom:7svh}h1{font-size:min(19.5vw,72px);margin-bottom:18px}header p{font-size:17px}li{height:86svh;min-height:400px}.n{font-size:64px}h2{font-size:30px}}
 </style>
 </head>
 <body>
 <header>
 <h1 aria-label="Most Played Songs"><span class="d80">Most</span><span class="d60">Played</span><span class="d00">Songs</span></h1>
-<p>One hundred of the most played songs in the world, ranked by streams.</p>
+<p>The most played songs in the world, from the 1940s to now.</p>
 <p>Scroll until you reach one you love, then stay with it for a moment.</p>
-<div class="key"><span class="d60">60s</span><span class="d70">70s</span><span class="d80">80s</span><span class="d90">90s</span><span class="d00">00s</span><span class="d10">10s</span><span class="d20">20s</span></div>
 </header>
+<nav id="nav" aria-label="Decades"></nav>
 <ol id="list"></ol>
-<footer><p>Most Played Songs is a selection, ordered by total Spotify streams in December 2026. Figures from <a href="https://kworb.net/spotify/songs.html">kworb.net</a>.</p></footer>
+<footer><p>Most Played Songs is a selection, ordered by total Spotify streams in December 2026, with figures from <a href="https://kworb.net/spotify/songs.html">kworb.net</a>. Songs and films without a published figure are shown without one. Artwork from Apple Music.</p></footer>
 <script src="songs.js"></script>
 <script src="app/link.js"></script>
 <script>
 {
-const list = document.getElementById('list');
-list.replaceChildren(...songs.map((s, i) => {
-  const li = document.createElement('li'); li.className = 'd' + String(Math.floor(s.y % 100 / 10) * 10).padStart(2, '0');
-  const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; li.append(e); return e; };
-  add('div', 'n', i + 1); add('h2', s.t.length > 20 ? 'long' : '', s.t); add('p', 'a', s.a); add('p', 'd', s.d);
-  const p = add('p', 's', ''), l = document.createElement('span'), r = document.createElement('span');
-  l.textContent = (s.s / 1e9).toFixed(2) + ' billion streams'; r.textContent = s.y; p.append(l, r); return li;
-}));
+const $ = id => document.getElementById(id), list = $('list'), nav = $('nav');
+const tint = x => x.m ? 'mov' : 'd' + String(Math.floor(x.y % 100 / 10) * 10).padStart(2, '0');
+const tabs = [['All', 'all'], ...['40s', '50s', '60s', '70s', '80s', '90s', '00s', '10s', '20s'].map(d => [d, 'd' + d.slice(0, 2)]), ['Movies', 'mov']];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let items = [], art = {}, tab = 'all';
+
+function card(x, i) {
+  const li = el('li', tint(x)); li.song = x;
+  if (x.i) { const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.dataset.i = x.i; im.onload = () => im.classList.add('in'); li.append(im); }
+  const p = el('p', 's');
+  p.append(el('span', '', x.s ? (x.s / 1e9).toFixed(2) + ' billion streams' : x.m ? 'From the soundtrack' : `A ${Math.floor(x.y / 10) * 10}s classic`), el('span', '', x.y));
+  li.append(el('div', i > 98 ? 'n three' : 'n', i + 1), el('h2', x.t.length > 20 ? 'long' : '', x.t), el('p', 'a', x.a), el('p', 'd', x.d), p);
+  return li;
+}
+function hang() { for (const im of list.querySelectorAll('img:not([src])')) if (art[im.dataset.i]) im.src = art[im.dataset.i]; }
+function show(k) {
+  tab = k;
+  const rows = k === 'all' ? songs.filter(x => x.s).map(card) : k === 'mov' ? movies.map(card) : songs.filter(x => tint(x) === k).map(card);
+  if (k === 'all') { const h = el('li', 'head'); h.append(el('h2', '', 'Movie soundtracks')); rows.push(h, ...movies.map(card)); }
+  list.replaceChildren(...rows); items = rows.filter(e => e.song); hang();
+  for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === k);
+}
+nav.append(...tabs.map(([name, k]) => { const b = el('button', k, name); b.dataset.k = k; return b; }));
+nav.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  show(b.dataset.k); b.scrollIntoView({ block: 'nearest', inline: 'center' });
+  scrollTo(0, list.offsetTop - nav.offsetHeight); at = null; since = Date.now();
+};
+/* Covers come straight from Apple's catalogue, in two requests. */
+const ids = [...songs, ...movies].map(x => x.i).filter(Boolean);
+for (let n = 0; n < ids.length; n += 110) {
+  const cb = 'art' + n, s = el('script');
+  window[cb] = d => { for (const x of d.results || []) if (x.artworkUrl100) art[x.trackId] = x.artworkUrl100.replace('100x100', '600x600'); hang(); };
+  s.src = 'https://itunes.apple.com/lookup?' + new URLSearchParams({ id: ids.slice(n, n + 110).join(','), country: 'GB', callback: cb }); s.async = true;
+  document.head.append(s);
+}
 /* Remember which song is being read. */
-const STAY = 5000, items = [...list.children]; let at = -1, since = 0, sent = -1, y = -1;
+const STAY = 5000; let at = null, since = 0, sent = null, y = -1;
 function centred() {
   const m = innerHeight / 2;
-  return items.findIndex(e => { const b = e.getBoundingClientRect(); return b.top <= m && b.bottom > m; });
+  return items.find(e => { const b = e.getBoundingClientRect(); return b.top <= m && b.bottom > m; })?.song || null;
 }
-function note() { if (at < 0 || at === sent) return; sent = at; Link.send({ t: songs[at].t, a: songs[at].a }); }
+function note() { if (!at || at === sent) return; sent = at; Link.send({ t: at.t, a: at.a, i: at.i, q: at.q }); }
 setInterval(() => {
   if (document.hidden) return;
   const n = centred(), still = Math.abs(scrollY - y) < 2; y = scrollY;
@@ -79,7 +116,8 @@ setInterval(() => {
   if (Date.now() - since >= STAY) note();
 }, 200);
 // phone locked or put away: count it if they had clearly settled
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (at >= 0 && Date.now() - since > 1500) note(); } else since = Date.now(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (at && Date.now() - since > 1500) note(); } else since = Date.now(); });
+show('all');
 }
 </script>
 </body>

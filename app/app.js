@@ -125,12 +125,13 @@ $('kind').onclick = e => { if (!e.target.dataset.k) return; kind = e.target.data
 $('q').oninput = () => { clearTimeout(wait); wait = setTimeout(find, 450); };
 $('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(wait); find(); } };
 const other = /karaoke|tribute|made famous|in the style of|originally performed|cover version|ringtone/i;
-function ask(term, limit) {                          // a script tag works in every phone browser, unlike fetch here
+const ask = (term, limit) => apple('search', { term, media: 'music', entity: 'song', limit });
+function apple(kind, params) {                          // a script tag works in every phone browser, unlike fetch here
   return new Promise((ok, no) => {
     const cb = 'cb' + Math.random().toString(36).slice(2), s = document.createElement('script');
     const end = f => x => { clearTimeout(late); delete window[cb]; s.remove(); f(x); }, late = setTimeout(() => s.onerror(), 9000);
     window[cb] = end(d => ok(d.results || [])); s.onerror = end(no);
-    s.src = 'https://itunes.apple.com/search?' + new URLSearchParams({ term, country: 'GB', media: 'music', entity: 'song', limit, callback: cb });
+    s.src = `https://itunes.apple.com/${kind}?` + new URLSearchParams({ ...params, country: 'GB', callback: cb });
     document.head.append(s);
   });
 }
@@ -167,10 +168,14 @@ Link.listen(async m => {
   const me = ++latest, t = plain(m.t), a = plain(m.a);
   for (let go = 0; go < 4 && me === latest; go++) {
     try {
-      const hits = await search(m.t + ' ' + m.a, false); if (me !== latest || moved) return;
+      if (Number.isInteger(m.i) && go < 2) {         // the exact recording
+        const [x] = await apple('lookup', { id: m.i }); if (me !== latest || moved) return;
+        if (x?.previewUrl && await take({ title: m.t, artist: m.a, preview: x.previewUrl })) return;
+      }
+      const hits = await search(typeof m.q === 'string' ? m.q : m.t + ' ' + m.a, false); if (me !== latest || moved) return;
       const score = h => { const x = plain(h.title), y = plain(h.artist); return (y.includes(a) || a.includes(y) ? 4 : 0) + (x === t ? 3 : x.startsWith(t) ? 2 : 0) - (/live|remix|acoustic|sped|slowed|demo/i.test(h.title + h.album) ? 2 : 0); };
       const best = hits.sort((p, q) => score(q) - score(p))[0];
-      if (best && score(best) >= 4 && await take(best)) return;
+      if (best && (score(best) >= 4 || m.q) && await take(best)) return;
     } catch (e) {}
     await new Promise(ok => setTimeout(ok, 1500));
   }
