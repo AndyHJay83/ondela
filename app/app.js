@@ -105,7 +105,7 @@ function advance() {                                 // the slider is moving: fi
 /* ---------- notes ---------- */
 const mark = () => $('mark').classList.toggle('on', !!queued);
 const say = t => $('msg').textContent = t;
-function openNotes() { $('notes').hidden = false; say(queued?.label || (Link.up() ? 'Connected' : 'Not connected')); $('q').focus(); }
+function openNotes() { $('notes').hidden = false; say(queued?.label || (Link.up() ? `Connected ${Link.up()} of 4` : 'Not connected')); $('q').focus(); }
 function closeNotes() { $('q').blur(); $('notes').hidden = true; $('q').value = ''; $('hits').textContent = ''; say(''); scrollTo(0, 0); }
 let swipe = null, hold = 0;
 addEventListener('touchstart', e => { if (e.touches.length === 3) swipe = [...e.touches].reduce((a, t) => a + t.clientY, 0) / 3; }, { passive: true });

@@ -1,4 +1,4 @@
-/* A small live line between pages, over two public message services at once in case one is down.
+/* A small live line between pages, over several public message services at once in case one is down or blocked.
    The number in the address, or ?k=number, picks the line. */
 const Link = (() => {
   const k = (new URLSearchParams(location.search).get('k') || location.pathname.match(/\/(\d{4})\/?(?:index\.html)?$/)?.[1] || '1234').replace(/[^a-z0-9]/gi, '').slice(0, 24).toLowerCase();
@@ -12,7 +12,7 @@ const Link = (() => {
       seen.add(m.id); hear(m);
     } catch (e) {}
   };
-  const lines = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'].map(url => {
+  const lines = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'].map(url => {
     const line = { ok: false, sent: null }; let ws, buf = [], ping, wait = 1000;
     line.push = () => {
       if (!last || !line.ok || line.sent === last.id) return;
@@ -40,13 +40,21 @@ const Link = (() => {
     };
     return line;
   });
-  const start = () => lines.forEach(l => l.open());
+  const web = { ok: false, es: null, url: 'https://ntfy.sh/' + topic.replace(/\//g, '-') };      // plain web route
+  web.open = () => {
+    if (!hear || web.es?.readyState < 2) return;
+    web.es = new EventSource(web.url + '/sse?since=' + Math.floor(opened / 1000));
+    web.es.onopen = () => web.ok = true; web.es.onerror = () => { web.ok = false; if (web.es.readyState === 2) setTimeout(web.open, 3000); };
+    web.es.onmessage = e => { try { take(JSON.parse(e.data).message); } catch (x) {} };
+  };
+  web.push = () => fetch(web.url, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify(last) }).catch(() => {});
+  const start = () => { lines.forEach(l => l.open()); web.open(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
   addEventListener('online', start);
   setTimeout(start, 0);
   return {
-    send(m) { last = { ...m, id: Math.random().toString(36).slice(2, 10), at: Date.now() }; lines.forEach(l => l.push()); start(); },
+    send(m) { last = { ...m, id: Math.random().toString(36).slice(2, 10), at: Date.now() }; lines.forEach(l => l.push()); web.push(); start(); },
     listen(fn) { hear = fn; },
-    up: () => lines.some(l => l.ok)
+    up: () => lines.filter(l => l.ok).length + (web.ok ? 1 : 0)
   };
 })();
